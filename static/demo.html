@@ -1,0 +1,1591 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Entity Linker Demo</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --surface-soft: #f0f5f4;
+      --line: #d8dee4;
+      --line-strong: #b6c2c7;
+      --text: #1e262b;
+      --muted: #617078;
+      --primary: #0f766e;
+      --primary-strong: #115e59;
+      --primary-soft: #d9f2ee;
+      --accent: #9a5b13;
+      --accent-soft: #fff1d6;
+      --danger: #b42318;
+      --danger-soft: #fde8e5;
+      --success: #16794c;
+      --success-soft: #dff5e8;
+      --shadow: 0 12px 28px rgba(38, 54, 66, 0.08);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      letter-spacing: 0;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    a {
+      color: var(--primary-strong);
+      overflow-wrap: anywhere;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 3px;
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    button {
+      border: 0;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.65;
+    }
+
+    .app {
+      min-height: 100vh;
+      display: grid;
+      grid-template-rows: auto 1fr;
+    }
+
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .topbar-inner {
+      max-width: 1180px;
+      min-height: 68px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 36px;
+      height: 36px;
+      flex: 0 0 auto;
+      border-radius: 8px;
+      background:
+        linear-gradient(135deg, rgba(15, 118, 110, 0.18), rgba(154, 91, 19, 0.15)),
+        var(--surface-soft);
+      border: 1px solid var(--line);
+      position: relative;
+    }
+
+    .brand-mark::before,
+    .brand-mark::after {
+      content: "";
+      position: absolute;
+      background: var(--primary);
+    }
+
+    .brand-mark::before {
+      width: 18px;
+      height: 2px;
+      left: 9px;
+      top: 17px;
+      transform: rotate(-28deg);
+    }
+
+    .brand-mark::after {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      left: 7px;
+      top: 9px;
+      box-shadow: 16px 10px 0 var(--accent), 7px 17px 0 var(--primary-strong);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.2;
+      font-weight: 700;
+    }
+
+    .brand p {
+      margin: 3px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.35;
+    }
+
+    .auth-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .auth-box[hidden] {
+      display: none;
+    }
+
+    .auth-box label {
+      color: var(--muted);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .auth-box input {
+      width: min(260px, 42vw);
+      height: 36px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 0 10px;
+      background: var(--surface);
+    }
+
+    .auth-state {
+      min-width: 54px;
+      color: var(--success);
+      font-size: 13px;
+    }
+
+    .main {
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 24px;
+      display: grid;
+      grid-template-columns: 300px minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 92px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .tabs {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 6px;
+      box-shadow: var(--shadow);
+      display: grid;
+      gap: 4px;
+    }
+
+    .tab-btn {
+      min-height: 46px;
+      border-radius: 6px;
+      color: var(--text);
+      background: transparent;
+      text-align: left;
+      padding: 8px 10px;
+      display: grid;
+      grid-template-columns: 24px 1fr;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tab-btn:hover {
+      background: #f4f7f7;
+    }
+
+    .tab-btn.active {
+      background: var(--primary-soft);
+      color: var(--primary-strong);
+      font-weight: 700;
+    }
+
+    .tab-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      border: 1px solid currentColor;
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      line-height: 1;
+      font-weight: 800;
+    }
+
+    .status-panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .status-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .status-row strong {
+      color: var(--text);
+      font-weight: 650;
+      text-align: right;
+    }
+
+    .workspace {
+      min-width: 0;
+      display: grid;
+      gap: 18px;
+    }
+
+    .tool-panel {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .tool-panel.active {
+      display: block;
+    }
+
+    .panel-head {
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      background: linear-gradient(180deg, #ffffff, #fbfcfc);
+    }
+
+    .panel-head h2 {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.25;
+    }
+
+    .panel-head p {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .panel-body {
+      padding: 20px;
+      display: grid;
+      gap: 20px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 14px;
+      align-items: end;
+    }
+
+    .field {
+      display: grid;
+      gap: 7px;
+    }
+
+    .field.span-3 {
+      grid-column: span 3;
+    }
+
+    .field.span-4 {
+      grid-column: span 4;
+    }
+
+    .field.span-5 {
+      grid-column: span 5;
+    }
+
+    .field.span-6 {
+      grid-column: span 6;
+    }
+
+    .field.span-8 {
+      grid-column: span 8;
+    }
+
+    .field.span-12 {
+      grid-column: span 12;
+    }
+
+    .field label {
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 650;
+    }
+
+    .field input,
+    .field select {
+      width: 100%;
+      min-height: 42px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 0 11px;
+      color: var(--text);
+      background: #fff;
+      outline: none;
+    }
+
+    .field input:focus,
+    .field select:focus,
+    .auth-box input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.14);
+    }
+
+    .target-group {
+      grid-column: span 12;
+      display: grid;
+      gap: 8px;
+    }
+
+    .target-group > span {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    .check-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .check-chip {
+      min-height: 38px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      user-select: none;
+      cursor: pointer;
+      color: var(--text);
+      font-size: 14px;
+    }
+
+    .check-chip input {
+      accent-color: var(--primary);
+    }
+
+    .actions {
+      grid-column: span 12;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      min-height: 44px;
+    }
+
+    .btn {
+      min-height: 42px;
+      border-radius: 8px;
+      padding: 0 15px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: var(--primary);
+      color: #fff;
+      transition: transform 120ms ease, background 120ms ease;
+    }
+
+    .btn:hover {
+      background: var(--primary-strong);
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn.secondary {
+      background: #eef3f3;
+      color: var(--text);
+      border: 1px solid var(--line);
+    }
+
+    .btn.secondary:hover {
+      background: #e5eded;
+    }
+
+    .btn.small {
+      min-height: 34px;
+      padding: 0 11px;
+      font-size: 13px;
+    }
+
+    .spinner {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.45);
+      border-top-color: #fff;
+      display: none;
+      animation: spin 800ms linear infinite;
+    }
+
+    .loading .spinner {
+      display: inline-block;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .notice {
+      display: none;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      padding: 12px 14px;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .notice.show {
+      display: block;
+    }
+
+    .notice.info {
+      background: var(--primary-soft);
+      border-color: #b8ded9;
+      color: var(--primary-strong);
+    }
+
+    .notice.error {
+      background: var(--danger-soft);
+      border-color: #fac7c0;
+      color: var(--danger);
+    }
+
+    .notice.success {
+      background: var(--success-soft);
+      border-color: #bce8cf;
+      color: var(--success);
+    }
+
+    .results {
+      display: grid;
+      gap: 14px;
+    }
+
+    .progress-panel {
+      display: none;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      overflow: hidden;
+    }
+
+    .progress-panel.show {
+      display: block;
+    }
+
+    .progress-current {
+      padding: 12px 14px;
+      background: #f5f8f8;
+      border-bottom: 1px solid var(--line);
+      display: grid;
+      gap: 5px;
+    }
+
+    .progress-current span {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .progress-current strong {
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+    }
+
+    .progress-list {
+      margin: 0;
+      padding: 8px 14px 12px;
+      list-style: none;
+      display: grid;
+      gap: 7px;
+      max-height: 190px;
+      overflow: auto;
+    }
+
+    .progress-list li {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .result-card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+      background: #fff;
+      display: grid;
+      gap: 8px;
+      min-height: 120px;
+    }
+
+    .result-card .label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .badge {
+      border-radius: 999px;
+      padding: 3px 8px;
+      font-size: 12px;
+      line-height: 1.3;
+      background: #edf2f2;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .badge.found {
+      background: var(--success-soft);
+      color: var(--success);
+    }
+
+    .result-card .value {
+      font-size: 14px;
+      min-height: 42px;
+      display: flex;
+      align-items: center;
+      overflow-wrap: anywhere;
+    }
+
+    .reason-box {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fbfcfc;
+      padding: 12px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .reason-box h3,
+    .table-head h3 {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.3;
+    }
+
+    .reason-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 8px;
+    }
+
+    .reason-list li {
+      display: grid;
+      gap: 4px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+
+    .reason-list strong {
+      color: var(--text);
+    }
+
+    .metric-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .metric {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+      background: #fff;
+      display: grid;
+      gap: 5px;
+      min-height: 92px;
+    }
+
+    .metric span {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .metric strong {
+      font-size: 24px;
+      line-height: 1.15;
+      overflow-wrap: anywhere;
+    }
+
+    .table-tools {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .table-tools input {
+      width: min(280px, 100%);
+      min-height: 38px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 0 10px;
+    }
+
+    .table-wrap {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: auto;
+      background: #fff;
+      max-height: 480px;
+    }
+
+    table {
+      width: 100%;
+      min-width: 640px;
+      border-collapse: collapse;
+    }
+
+    th,
+    td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      font-size: 13px;
+      vertical-align: middle;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      background: #f5f8f8;
+      color: var(--muted);
+      z-index: 1;
+    }
+
+    tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .user-cell {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--surface-soft);
+      border: 1px solid var(--line);
+      flex: 0 0 auto;
+      object-fit: cover;
+    }
+
+    .empty {
+      padding: 18px;
+      color: var(--muted);
+      border: 1px dashed var(--line-strong);
+      border-radius: 8px;
+      text-align: center;
+      font-size: 14px;
+      background: #fff;
+    }
+
+    @media (max-width: 900px) {
+      .topbar-inner {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .auth-box {
+        width: 100%;
+        justify-content: flex-start;
+      }
+
+      .auth-box input {
+        width: min(100%, 360px);
+      }
+
+      .main {
+        grid-template-columns: 1fr;
+        padding: 16px;
+      }
+
+      .sidebar {
+        position: static;
+      }
+
+      .tabs {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .tab-btn {
+        min-height: 54px;
+        grid-template-columns: 1fr;
+        justify-items: center;
+        text-align: center;
+        gap: 5px;
+      }
+
+      .tab-icon {
+        width: 22px;
+        height: 22px;
+      }
+
+      .status-panel {
+        display: none;
+      }
+
+      .field.span-3,
+      .field.span-4,
+      .field.span-5,
+      .field.span-6,
+      .field.span-8,
+      .field.span-12 {
+        grid-column: span 12;
+      }
+
+      .result-grid,
+      .metric-strip {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .topbar-inner,
+      .main {
+        padding-left: 12px;
+        padding-right: 12px;
+      }
+
+      .panel-head,
+      .panel-body {
+        padding-left: 14px;
+        padding-right: 14px;
+      }
+
+      .tabs {
+        grid-template-columns: 1fr;
+      }
+
+      .tab-btn {
+        grid-template-columns: 24px 1fr;
+        justify-items: start;
+        text-align: left;
+      }
+
+      .actions {
+        align-items: stretch;
+      }
+
+      .btn {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true"></div>
+          <div>
+            <h1>Entity Linker</h1>
+            <p>Internal Demo</p>
+          </div>
+        </div>
+        <div id="authBox" class="auth-box" hidden>
+          <label for="apiKey">访问密钥</label>
+          <input id="apiKey" type="password" autocomplete="off" placeholder="SERVER_API_KEY">
+          <button id="saveKey" class="btn secondary small" type="button">保存</button>
+          <span id="authState" class="auth-state"></span>
+        </div>
+      </div>
+    </header>
+
+    <main class="main">
+      <aside class="sidebar" aria-label="Demo tools">
+        <nav class="tabs" aria-label="工具切换">
+          <button class="tab-btn active" type="button" data-tab="link">
+            <span class="tab-icon">↔</span>
+            <span>账号链接</span>
+          </button>
+          <button class="tab-btn" type="button" data-tab="followers">
+            <span class="tab-icon">#</span>
+            <span>Followers</span>
+          </button>
+          <button class="tab-btn" type="button" data-tab="stars">
+            <span class="tab-icon">★</span>
+            <span>Stargazers</span>
+          </button>
+        </nav>
+        <section class="status-panel" aria-label="服务状态">
+          <div class="status-row">
+            <span>认证</span>
+            <strong id="authRequired">检测中</strong>
+          </div>
+          <div class="status-row">
+            <span>查询超时</span>
+            <strong id="toolTimeout">-</strong>
+          </div>
+          <div class="status-row">
+            <span>Star 页数上限</span>
+            <strong id="maxPages">-</strong>
+          </div>
+        </section>
+      </aside>
+
+      <section class="workspace">
+        <section id="panel-link" class="tool-panel active" aria-labelledby="linkTitle">
+          <div class="panel-head">
+            <div>
+              <h2 id="linkTitle">跨平台账号查找</h2>
+            </div>
+          </div>
+          <div class="panel-body">
+            <form id="linkForm" class="form-grid">
+              <div class="field span-3">
+                <label for="source">来源平台</label>
+                <select id="source" name="source">
+                  <option value="github">GitHub</option>
+                  <option value="linkedin">LinkedIn</option>
+                  <option value="x">X</option>
+                </select>
+              </div>
+              <div class="field span-5">
+                <label for="username">账号或链接</label>
+                <input id="username" name="username" autocomplete="off" placeholder="torvalds">
+              </div>
+              <div class="target-group">
+                <span>目标平台</span>
+                <div class="check-row">
+                  <label class="check-chip">
+                    <input type="checkbox" name="targets" value="github">
+                    GitHub
+                  </label>
+                  <label class="check-chip">
+                    <input type="checkbox" name="targets" value="linkedin" checked>
+                    LinkedIn
+                  </label>
+                  <label class="check-chip">
+                    <input type="checkbox" name="targets" value="x" checked>
+                    X
+                  </label>
+                </div>
+              </div>
+              <div class="actions">
+                <button class="btn" type="submit">
+                  <span class="spinner" aria-hidden="true"></span>
+                  <span>开始查询</span>
+                </button>
+                <button id="fillSample" class="btn secondary" type="button">填入示例</button>
+              </div>
+            </form>
+            <div id="linkNotice" class="notice" role="status"></div>
+            <div id="linkProgress" class="progress-panel" aria-live="polite"></div>
+            <div id="linkResults" class="results"></div>
+          </div>
+        </section>
+
+        <section id="panel-followers" class="tool-panel" aria-labelledby="followersTitle">
+          <div class="panel-head">
+            <div>
+              <h2 id="followersTitle">GitHub Followers 查询</h2>
+            </div>
+          </div>
+          <div class="panel-body">
+            <form id="followersForm" class="form-grid">
+              <div class="field span-6">
+                <label for="githubUsername">GitHub 用户名</label>
+                <input id="githubUsername" name="github_username" autocomplete="off" placeholder="torvalds">
+              </div>
+              <div class="actions">
+                <button class="btn" type="submit">
+                  <span class="spinner" aria-hidden="true"></span>
+                  <span>查询数量</span>
+                </button>
+              </div>
+            </form>
+            <div id="followersNotice" class="notice" role="status"></div>
+            <div id="followersProgress" class="progress-panel" aria-live="polite"></div>
+            <div id="followersResults" class="results"></div>
+          </div>
+        </section>
+
+        <section id="panel-stars" class="tool-panel" aria-labelledby="starsTitle">
+          <div class="panel-head">
+            <div>
+              <h2 id="starsTitle">仓库 Stargazers 查询</h2>
+            </div>
+          </div>
+          <div class="panel-body">
+            <form id="starsForm" class="form-grid">
+              <div class="field span-4">
+                <label for="repoOwner">Owner</label>
+                <input id="repoOwner" name="owner" autocomplete="off" placeholder="openai">
+              </div>
+              <div class="field span-4">
+                <label for="repoName">Repository</label>
+                <input id="repoName" name="repo" autocomplete="off" placeholder="openai-python">
+              </div>
+              <div class="field span-3">
+                <label for="maxPagesInput">最大页数</label>
+                <input id="maxPagesInput" name="max_pages" type="number" min="0" step="1" value="1">
+              </div>
+              <div class="actions">
+                <button class="btn" type="submit">
+                  <span class="spinner" aria-hidden="true"></span>
+                  <span>获取列表</span>
+                </button>
+              </div>
+            </form>
+            <div id="starsNotice" class="notice" role="status"></div>
+            <div id="starsProgress" class="progress-panel" aria-live="polite"></div>
+            <div id="starsResults" class="results"></div>
+          </div>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const state = {
+      token: sessionStorage.getItem("entityLinkerApiKey") || "",
+      config: null,
+      stargazers: [],
+      progress: {
+        link: [],
+        followers: [],
+        stars: []
+      }
+    };
+
+    const platformNames = {
+      github: "GitHub",
+      linkedin: "LinkedIn",
+      x: "X"
+    };
+
+    const sourcePlaceholders = {
+      github: "torvalds",
+      linkedin: "https://www.linkedin.com/in/linus-torvalds",
+      x: "elonmusk"
+    };
+
+    const sourceSamples = {
+      github: { username: "torvalds", targets: ["linkedin", "x"] },
+      linkedin: { username: "https://www.linkedin.com/in/linus-torvalds", targets: ["github", "x"] },
+      x: { username: "elonmusk", targets: ["github", "linkedin"] }
+    };
+
+    const $ = (selector, root = document) => root.querySelector(selector);
+    const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function showNotice(id, type, message) {
+      const node = $("#" + id);
+      node.className = `notice ${type} show`;
+      node.textContent = message;
+    }
+
+    function clearNotice(id) {
+      const node = $("#" + id);
+      node.className = "notice";
+      node.textContent = "";
+    }
+
+    function resetProgress(key) {
+      state.progress[key] = [];
+      const node = $("#" + key + "Progress");
+      node.className = "progress-panel";
+      node.innerHTML = "";
+    }
+
+    function updateProgress(key, event) {
+      const prefix = event.target ? `[${platformNames[event.target] || event.target}] ` : "";
+      const rawMessage = event.message || "查询中。";
+      const message = rawMessage.startsWith("[") ? rawMessage : `${prefix}${rawMessage}`;
+      const elapsed = Number.isFinite(event.elapsed) ? event.elapsed : null;
+      const text = elapsed === null ? message : `${message}（已耗时 ${elapsed} 秒）`;
+      const history = state.progress[key];
+
+      if (history[history.length - 1] !== text) {
+        history.push(text);
+      }
+      while (history.length > 20) {
+        history.shift();
+      }
+
+      const node = $("#" + key + "Progress");
+      node.className = "progress-panel show";
+      node.innerHTML = `
+        <div class="progress-current">
+          <span>当前步骤</span>
+          <strong>${escapeHtml(text)}</strong>
+        </div>
+        <ul class="progress-list">
+          ${history.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}
+        </ul>
+      `;
+    }
+
+    function setLoading(form, isLoading) {
+      form.classList.toggle("loading", isLoading);
+      $$("button, input, select", form).forEach((node) => {
+        node.disabled = isLoading;
+      });
+    }
+
+    function authHeaders() {
+      const headers = { "Content-Type": "application/json" };
+      if (state.token) {
+        headers.Authorization = `Bearer ${state.token}`;
+      }
+      return headers;
+    }
+
+    function parseSseBlock(block) {
+      const lines = block.split(/\r?\n/);
+      let event = "message";
+      const dataLines = [];
+
+      lines.forEach((line) => {
+        if (line.startsWith("event:")) {
+          event = line.slice(6).trim();
+        } else if (line.startsWith("data:")) {
+          dataLines.push(line.slice(5).trimStart());
+        }
+      });
+
+      let data = {};
+      if (dataLines.length) {
+        data = JSON.parse(dataLines.join("\n"));
+      }
+      return { event, data };
+    }
+
+    async function postStream(url, payload, handlers = {}) {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify(payload)
+      });
+      const contentType = response.headers.get("content-type") || "";
+
+      if (!response.ok || !contentType.includes("text/event-stream")) {
+        const data = await response.json().catch(() => ({}));
+        if (response.status === 401) {
+          throw new Error("访问密钥无效或未填写。");
+        }
+        throw new Error(data.error || "请求失败。");
+      }
+
+      if (!response.body) {
+        throw new Error("当前浏览器不支持流式读取。");
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let resultData = null;
+
+      function handleBlock(block) {
+        if (!block.trim()) {
+          return;
+        }
+        const message = parseSseBlock(block);
+        if (message.event === "status") {
+          handlers.onStatus?.(message.data);
+        } else if (message.event === "heartbeat") {
+          handlers.onHeartbeat?.(message.data);
+        } else if (message.event === "progress") {
+          handlers.onProgress?.(message.data);
+        } else if (message.event === "result") {
+          resultData = message.data.data;
+          handlers.onResult?.(resultData);
+        } else if (message.event === "error") {
+          throw new Error(message.data.error || "请求失败。");
+        } else if (message.event === "done") {
+          handlers.onDone?.(message.data);
+        }
+      }
+
+      while (true) {
+        const { value, done } = await reader.read();
+        buffer += decoder.decode(value || new Uint8Array(), { stream: !done });
+
+        let boundary = buffer.indexOf("\n\n");
+        while (boundary !== -1) {
+          const block = buffer.slice(0, boundary);
+          buffer = buffer.slice(boundary + 2);
+          handleBlock(block);
+          boundary = buffer.indexOf("\n\n");
+        }
+
+        if (done) {
+          if (buffer.trim()) {
+            handleBlock(buffer);
+          }
+          break;
+        }
+      }
+
+      if (resultData === null) {
+        throw new Error("流式响应结束，但没有返回结果。");
+      }
+      return resultData;
+    }
+
+    function renderLinkResults(data) {
+      const platforms = ["github", "linkedin", "x"];
+      const cards = platforms.map((platform) => {
+        const value = data[platform];
+        const badge = value ? '<span class="badge found">已找到</span>' : '<span class="badge">无结果</span>';
+        const content = value
+          ? `<a href="${escapeHtml(value)}" target="_blank" rel="noreferrer">${escapeHtml(value)}</a>`
+          : "暂未返回公开账号";
+        return `
+          <article class="result-card">
+            <div class="label">
+              <span>${platformNames[platform]}</span>
+              ${badge}
+            </div>
+            <div class="value">${content}</div>
+          </article>
+        `;
+      }).join("");
+
+      const reasons = Object.entries(data.reason || {}).map(([key, value]) => `
+        <li>
+          <strong>${escapeHtml(key)}</strong>
+          <span>${escapeHtml(value || "无详细说明")}</span>
+        </li>
+      `).join("");
+
+      $("#linkResults").innerHTML = `
+        <div class="result-grid">${cards}</div>
+        <section class="reason-box">
+          <h3>判断依据</h3>
+          ${reasons ? `<ul class="reason-list">${reasons}</ul>` : '<div class="empty">暂无判断依据</div>'}
+        </section>
+      `;
+    }
+
+    function renderFollowersResults(data) {
+      const info = data.github_info || {};
+      const profile = info.html_url || (info.login ? `https://github.com/${info.login}` : "");
+      const displayName = info.name || info.login || "未知用户";
+      const company = info.company || "-";
+      const location = info.location || "-";
+      const followers = data.followers ?? 0;
+
+      $("#followersResults").innerHTML = `
+        <div class="metric-strip">
+          <div class="metric">
+            <span>Followers</span>
+            <strong>${escapeHtml(followers)}</strong>
+          </div>
+          <div class="metric">
+            <span>用户</span>
+            <strong>${profile ? `<a href="${escapeHtml(profile)}" target="_blank" rel="noreferrer">${escapeHtml(displayName)}</a>` : escapeHtml(displayName)}</strong>
+          </div>
+          <div class="metric">
+            <span>位置</span>
+            <strong>${escapeHtml(location)}</strong>
+          </div>
+        </div>
+        <section class="reason-box">
+          <h3>公开资料</h3>
+          <ul class="reason-list">
+            <li><strong>公司</strong><span>${escapeHtml(company)}</span></li>
+            <li><strong>说明</strong><span>${escapeHtml(data.reasoning || "-")}</span></li>
+          </ul>
+        </section>
+      `;
+    }
+
+    function csvEscape(value) {
+      const text = String(value ?? "");
+      if (/[",\n]/.test(text)) {
+        return `"${text.replaceAll('"', '""')}"`;
+      }
+      return text;
+    }
+
+    function downloadCsv() {
+      const rows = [["login", "type", "id", "html_url"]];
+      state.stargazers.forEach((user) => {
+        rows.push([user.login, user.type, user.id, user.html_url]);
+      });
+      const csv = rows.map((row) => row.map(csvEscape).join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "stargazers.csv";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function renderStargazerRows(users) {
+      if (!users.length) {
+        return '<tr><td colspan="4">暂无匹配用户</td></tr>';
+      }
+      return users.map((user, index) => `
+        <tr>
+          <td>${index + 1}</td>
+          <td>
+            <div class="user-cell">
+              <img class="avatar" src="${escapeHtml(user.avatar_url || "")}" alt="">
+              <a href="${escapeHtml(user.html_url || "#")}" target="_blank" rel="noreferrer">${escapeHtml(user.login || "-")}</a>
+            </div>
+          </td>
+          <td>${escapeHtml(user.type || "-")}</td>
+          <td>${escapeHtml(user.id || "-")}</td>
+        </tr>
+      `).join("");
+    }
+
+    function filterStargazers() {
+      const query = $("#starFilter").value.trim().toLowerCase();
+      const users = query
+        ? state.stargazers.filter((user) => String(user.login || "").toLowerCase().includes(query))
+        : state.stargazers;
+      $("#stargazerBody").innerHTML = renderStargazerRows(users);
+    }
+
+    function renderStarsResults(data) {
+      state.stargazers = data.stargazers || [];
+      $("#starsResults").innerHTML = `
+        <div class="metric-strip">
+          <div class="metric">
+            <span>已获取</span>
+            <strong>${escapeHtml(data.total_stargazers ?? state.stargazers.length)}</strong>
+          </div>
+          <div class="metric">
+            <span>仓库</span>
+            <strong><a href="https://github.com/${escapeHtml(data.owner)}/${escapeHtml(data.repo)}" target="_blank" rel="noreferrer">${escapeHtml(data.owner)}/${escapeHtml(data.repo)}</a></strong>
+          </div>
+          <div class="metric">
+            <span>状态</span>
+            <strong>${escapeHtml(data.status || "-")}</strong>
+          </div>
+        </div>
+        <section class="reason-box">
+          <div class="table-tools">
+            <div class="table-head">
+              <h3>用户列表</h3>
+            </div>
+            <input id="starFilter" type="search" placeholder="搜索 login">
+            <button id="downloadCsv" class="btn secondary small" type="button">导出 CSV</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Login</th>
+                  <th>Type</th>
+                  <th>ID</th>
+                </tr>
+              </thead>
+              <tbody id="stargazerBody">
+                ${renderStargazerRows(state.stargazers)}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      `;
+      $("#starFilter").addEventListener("input", filterStargazers);
+      $("#downloadCsv").addEventListener("click", downloadCsv);
+    }
+
+    function updateTargetAvailability() {
+      const source = $("#source").value;
+      $("#username").placeholder = sourcePlaceholders[source];
+      $$('input[name="targets"]').forEach((input) => {
+        input.disabled = input.value === source;
+        if (input.value === source) {
+          input.checked = false;
+        }
+      });
+      const checked = $$('input[name="targets"]:checked');
+      if (!checked.length) {
+        const firstAvailable = $$('input[name="targets"]').find((input) => input.value !== source);
+        if (firstAvailable) {
+          firstAvailable.checked = true;
+        }
+      }
+    }
+
+    function applySample() {
+      const source = $("#source").value;
+      const sample = sourceSamples[source];
+      $("#username").value = sample.username;
+      $$('input[name="targets"]').forEach((input) => {
+        input.checked = sample.targets.includes(input.value);
+      });
+      updateTargetAvailability();
+    }
+
+    function switchTab(tab) {
+      $$(".tab-btn").forEach((button) => {
+        button.classList.toggle("active", button.dataset.tab === tab);
+      });
+      $$(".tool-panel").forEach((panel) => {
+        panel.classList.toggle("active", panel.id === `panel-${tab}`);
+      });
+    }
+
+    async function loadConfig() {
+      const response = await fetch("/api/demo/config");
+      const config = await response.json();
+      state.config = config;
+      $("#authRequired").textContent = config.auth_required ? "需要密钥" : "未启用";
+      $("#toolTimeout").textContent = `${config.tool_timeout}s`;
+      $("#maxPages").textContent = `${config.max_stargazer_pages}`;
+      if (config.auth_required) {
+        $("#authBox").hidden = false;
+        $("#apiKey").value = state.token;
+        $("#authState").textContent = state.token ? "已保存" : "";
+      }
+    }
+
+    $("#saveKey").addEventListener("click", () => {
+      state.token = $("#apiKey").value.trim();
+      if (state.token) {
+        sessionStorage.setItem("entityLinkerApiKey", state.token);
+        $("#authState").textContent = "已保存";
+      } else {
+        sessionStorage.removeItem("entityLinkerApiKey");
+        $("#authState").textContent = "";
+      }
+    });
+
+    $("#apiKey").addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        $("#saveKey").click();
+      }
+    });
+
+    $$(".tab-btn").forEach((button) => {
+      button.addEventListener("click", () => switchTab(button.dataset.tab));
+    });
+
+    $("#source").addEventListener("change", updateTargetAvailability);
+    $("#fillSample").addEventListener("click", applySample);
+
+    $("#linkForm").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      clearNotice("linkNotice");
+      resetProgress("link");
+      $("#linkResults").innerHTML = "";
+      const targets = $$('input[name="targets"]:checked').map((input) => input.value);
+      if (!targets.length) {
+        showNotice("linkNotice", "error", "请选择至少一个目标平台。");
+        return;
+      }
+      setLoading(form, true);
+      showNotice("linkNotice", "info", "正在建立流式查询。");
+      try {
+        const data = await postStream(
+          "/api/demo/link-accounts",
+          {
+            source: $("#source").value,
+            username: $("#username").value,
+            targets
+          },
+          {
+            onStatus: (event) => {
+              showNotice("linkNotice", "info", event.message || "查询已开始。");
+            },
+            onHeartbeat: (event) => {
+              const suffix = Number.isFinite(event.elapsed) ? `已耗时 ${event.elapsed} 秒。` : "";
+              showNotice("linkNotice", "info", `${event.message || "查询中。"}${suffix}`);
+            },
+            onProgress: (event) => {
+              updateProgress("link", event);
+              const suffix = Number.isFinite(event.elapsed) ? `已耗时 ${event.elapsed} 秒。` : "";
+              showNotice("linkNotice", "info", `${event.message || "查询中。"}${suffix}`);
+            },
+            onResult: renderLinkResults
+          }
+        );
+        showNotice("linkNotice", "success", "查询完成。");
+      } catch (error) {
+        showNotice("linkNotice", "error", error.message);
+      } finally {
+        setLoading(form, false);
+        updateTargetAvailability();
+      }
+    });
+
+    $("#followersForm").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      clearNotice("followersNotice");
+      resetProgress("followers");
+      $("#followersResults").innerHTML = "";
+      setLoading(form, true);
+      showNotice("followersNotice", "info", "正在建立流式查询。");
+      try {
+        const data = await postStream(
+          "/api/demo/followers-count",
+          {
+            github_username: $("#githubUsername").value
+          },
+          {
+            onStatus: (event) => {
+              showNotice("followersNotice", "info", event.message || "查询已开始。");
+            },
+            onHeartbeat: (event) => {
+              const suffix = Number.isFinite(event.elapsed) ? `已耗时 ${event.elapsed} 秒。` : "";
+              showNotice("followersNotice", "info", `${event.message || "查询中。"}${suffix}`);
+            },
+            onProgress: (event) => {
+              updateProgress("followers", event);
+              const suffix = Number.isFinite(event.elapsed) ? `已耗时 ${event.elapsed} 秒。` : "";
+              showNotice("followersNotice", "info", `${event.message || "查询中。"}${suffix}`);
+            },
+            onResult: renderFollowersResults
+          }
+        );
+        if (data.status === "user_not_exist") {
+          showNotice("followersNotice", "error", "GitHub 用户不存在。");
+        } else {
+          showNotice("followersNotice", "success", "查询完成。");
+        }
+      } catch (error) {
+        showNotice("followersNotice", "error", error.message);
+      } finally {
+        setLoading(form, false);
+      }
+    });
+
+    $("#starsForm").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      clearNotice("starsNotice");
+      resetProgress("stars");
+      $("#starsResults").innerHTML = "";
+      setLoading(form, true);
+      showNotice("starsNotice", "info", "正在建立流式查询。");
+      try {
+        const data = await postStream(
+          "/api/demo/repo-stargazers",
+          {
+            owner: $("#repoOwner").value,
+            repo: $("#repoName").value,
+            max_pages: $("#maxPagesInput").value
+          },
+          {
+            onStatus: (event) => {
+              showNotice("starsNotice", "info", event.message || "查询已开始。");
+            },
+            onHeartbeat: (event) => {
+              const suffix = Number.isFinite(event.elapsed) ? `已耗时 ${event.elapsed} 秒。` : "";
+              showNotice("starsNotice", "info", `${event.message || "查询中。"}${suffix}`);
+            },
+            onProgress: (event) => {
+              updateProgress("stars", event);
+              const suffix = Number.isFinite(event.elapsed) ? `已耗时 ${event.elapsed} 秒。` : "";
+              showNotice("starsNotice", "info", `${event.message || "查询中。"}${suffix}`);
+            },
+            onResult: renderStarsResults
+          }
+        );
+        if (data.status === "repo_not_exist") {
+          showNotice("starsNotice", "error", "仓库不存在。");
+        } else {
+          showNotice("starsNotice", "success", "查询完成。");
+        }
+      } catch (error) {
+        showNotice("starsNotice", "error", error.message);
+      } finally {
+        setLoading(form, false);
+      }
+    });
+
+    updateTargetAvailability();
+    loadConfig().catch(() => {
+      $("#authRequired").textContent = "无法获取";
+    });
+  </script>
+</body>
+</html>
